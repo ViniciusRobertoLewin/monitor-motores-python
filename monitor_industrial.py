@@ -49,7 +49,7 @@ elif len(alertas) == 1:
 else:
     status = "CRITICO"
 
-return status, alertas
+    return status, alertas
 
 def calcular_estatisticas(motores):
     total = len(motores)
