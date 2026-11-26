@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento de Motores Industriais - v1.0.0</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="cabecalho">
+        <div class="container">
+            <span class="badge">Versão 1.0.0</span>
+            <h1>Monitoramento de Motores Industriais</h1>
+            <p class="subtitulo">Sistema em Python para telemetria, análise de alertas e geração de plano de manutenção preventiva.</p>
+            <a href="https://github.com/ViniciusRobertoLewin/monitor-motores-python" target="_blank" class="btn-github">
+                Acessar Repositório no GitHub
+            </a>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Explicação Técnica -->
+        <section class="card">
+            <h2>Explicação Técnica do Sistema</h2>
+            <p>
+                O sistema realiza o acompanhamento contínuo das condições operacionais de motores elétricos distribuídos em diferentes setores fabris (Estamparia, Usinagem, Bobinagem e Pintura). O fluxo de processamento é dividido em quatro módulos principais:
+            </p>
+            <ul class="lista-tecnica">
+                <li><strong>Validação de Leituras (<code>validar_leitura</code>):</strong> Verifica a integridade dos dados recebidos dos sensores, garantindo a presença de todos os campos obrigatórios e descartando valores físicos negativos.</li>
+                <li><strong>Diagnóstico e Alertas (<code>analisar_alertas</code>):</strong> Compara as medições em tempo real com os limites operacionais seguros, classificando cada equipamento em <strong>NORMAL</strong> (0 alertas), <strong>ATENÇÃO</strong> (1 alerta) ou <strong>CRÍTICO</strong> (2 ou mais alertas).</li>
+                <li><strong>Indicadores Consolidados (<code>calcular_estatisticas</code>):</strong> Calcula médias de temperatura e corrente, soma a potência instalada (kW) e identifica o motor com maior estresse térmico.</li>
+                <li><strong>Plano de Manutenção (<code>gerar_plano_manutencao</code>):</strong> Prioriza as ações da equipe técnica, recomendando parada imediata para motores críticos e inspeção programada para aqueles em estado de atenção.</li>
+            </ul>
+        </section>
+
+        <!-- Parâmetros Monitorados -->
+        <section class="card">
+            <h2>Parâmetros Monitorados e Limites Seguros</h2>
+            <p>Os limiares abaixo definem a faixa nominal de operação para disparo automático de alertas:</p>
+            <div class="tabela-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parâmetro</th>
+                            <th>Unidade</th>
+                            <th>Limite Mínimo</th>
+                            <th>Limite Máximo</th>
+                            <th>Alerta Gerado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Temperatura</td>
+                            <td>°C</td>
+                            <td>0.0</td>
+                            <td>80.0</td>
+                            <td>Superaquecimento</td>
+                        </tr>
+                        <tr>
+                            <td>Corrente Elétrica</td>
+                            <td>A</td>
+                            <td>0.0</td>
+                            <td>18.5</td>
+                            <td>Sobrecorrente</td>
+                        </tr>
+                        <tr>
+                            <td>Vibração Mecânica</td>
+                            <td>mm/s</td>
+                            <td>0.0</td>
+                            <td>4.5</td>
+                            <td>Vibração elevada</td>
+                        </tr>
+                        <tr>
+                            <td>Rotação</td>
+                            <td>RPM</td>
+                            <td>1400</td>
+                            <td>1800</td>
+                            <td>Rotação fora da faixa</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Código-Fonte Python -->
+        <section class="card">
+            <h2>Código-Fonte Python Organizado</h2>
+            <p>Implementação completa do sistema estruturada com funções modulares e ponto de entrada principal:</p>
+            <pre><code>from datetime import datetime
+
+SISTEMA_NOME = "Monitoramento de Motores Industriais"
+VERSAO = "1.0.0"
+
+LIMITES = {
+    "temperatura_max": 80.0,
+    "corrente_max": 18.5,
+    "vibracao_max": 4.5,
+    "rpm_min": 1400,
+    "rpm_max": 1800,
+}
+
+LEITURAS_MOTORES = [
+    {"id": "MTR-01", "setor": "Estamparia", "temperatura": 68.4, "corrente": 14.2, "vibracao": 2.1, "rpm": 1750, "potencia_kw": 7.5},
+    {"id": "MTR-02", "setor": "Usinagem", "temperatura": 84.7, "corrente": 19.3, "vibracao": 5.2, "rpm": 1690, "potencia_kw": 11.0},
+    {"id": "MTR-03", "setor": "Bobinagem", "temperatura": 76.2, "corrente": 17.8, "vibracao": 4.7, "rpm": 1520, "potencia_kw": 5.5},
+    {"id": "MTR-04", "setor": "Pintura", "temperatura": 61.0, "corrente": 11.5, "vibracao": 1.8, "rpm": 1780, "potencia_kw": 7.5},
+]
+
+
+def validar_leitura(motor):
+    campos_obrigatorios = ["id", "setor", "temperatura", "corrente", "vibracao", "rpm", "potencia_kw"]
+    for campo in campos_obrigatorios:
+        if campo not in motor or motor[campo] is None:
+            return False
+    if motor["temperatura"] &lt; 0 or motor["corrente"] &lt; 0 or motor["vibracao"] &lt; 0 or motor["rpm"] &lt; 0:
+        return False
+    return True
+
+
+def obter_leituras_validas(lista_motores):
+    return [m for m in lista_motores if validar_leitura(m)]
+
+
+def analisar_alertas(motor):
+    alertas = []
+    if motor["temperatura"] &gt; LIMITES["temperatura_max"]:
+        alertas.append(f"Superaquecimento ({motor['temperatura']:.1f} C)")
+    if motor["corrente"] &gt; LIMITES["corrente_max"]:
+        alertas.append(f"Sobrecorrente ({motor['corrente']:.1f} A)")
+    if motor["vibracao"] &gt; LIMITES["vibracao_max"]:
+        alertas.append(f"Vibracao elevada ({motor['vibracao']:.1f} mm/s)")
+    if motor["rpm"] &lt; LIMITES["rpm_min"] or motor["rpm"] &gt; LIMITES["rpm_max"]:
+        alertas.append(f"Rotacao fora da faixa ({motor['rpm']} RPM)")
+
+    if len(alertas) == 0:
+        status = "NORMAL"
+    elif len(alertas) == 1:
+        status = "ATENCAO"
+    else:
+        status = "CRITICO"
+
+    return status, alertas
+
+
+def calcular_estatisticas(motores):
+    total = len(motores)
+    if total == 0:
+        return {}
+
+    temp_media = sum(m["temperatura"] for m in motores) / total
+    corrente_media = sum(m["corrente"] for m in motores) / total
+    potencia_total = sum(m["potencia_kw"] for m in motores)
+    maior_temp = max(motores, key=lambda m: m["temperatura"])
+
+    return {
+        "total_motores": total,
+        "temperatura_media": round(temp_media, 2),
+        "corrente_media": round(corrente_media, 2),
+        "potencia_total_kw": round(potencia_total, 2),
+        "motor_mais_quente": maior_temp["id"],
+    }
+
+
+def gerar_plano_manutencao(motores):
+    plano = {"CRITICO": [], "ATENCAO": [], "NORMAL": []}
+    for motor in motores:
+        status, alertas = analisar_alertas(motor)
+        plano[status].append({
+            "id": motor["id"],
+            "setor": motor["setor"],
+            "ocorrencias": len(alertas)
+        })
+    return plano
+
+
+def exibir_painel(motores):
+    print("=" * 64)
+    print(f"{SISTEMA_NOME} - v{VERSAO}")
+    print(f"Data/Hora da leitura: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}")
+    print("=" * 64)
+
+    for motor in motores:
+        status, alertas = analisar_alertas(motor)
+        print(
+            f"[{status:&lt;7}] {motor['id']} ({motor['setor']}) | "
+            f"Temp: {motor['temperatura']} C | Corr: {motor['corrente']} A | "
+            f"Vib: {motor['vibracao']} mm/s | RPM: {motor['rpm']}"
+        )
+        for alerta in alertas:
+            print(f"  -&gt; Alerta: {alerta}")
+
+    stats = calcular_estatisticas(motores)
+    print("-" * 64)
+    print(
+        f"Resumo: {stats['total_motores']} motores | "
+        f"Temp. media: {stats['temperatura_media']} C | "
+        f"Corr. media: {stats['corrente_media']} A | "
+        f"Potencia total: {stats['potencia_total_kw']} kW | "
+        f"Maior temp.: {stats['motor_mais_quente']}"
+    )
+    print("=" * 64)
+
+
+def exibir_manutencao(motores):
+    plano = gerar_plano_manutencao(motores)
+    print("\nPLANO DE MANUTENCAO PREVENTIVA:")
+    print(f" - Parada imediata (CRITICO): {[m['id'] for m in plano['CRITICO']]}")
+    print(f" - Inspecao programada (ATENCAO): {[m['id'] for m in plano['ATENCAO']]}")
+    print(f" - Operacao estavel (NORMAL): {[m['id'] for m in plano['NORMAL']]}")
+
+
+if __name__ == "__main__":
+    motores_validos = obter_leituras_validas(LEITURAS_MOTORES)
+    exibir_painel(motores_validos)
+    exibir_manutencao(motores_validos)</code></pre>
+        </section>
+    </main>
+
+    <footer class="rodape">
+        <div class="container">
+            <p>Monitoramento de Motores Industriais • Documentação Técnica Publicada via GitHub Pages</p>
+        </div>
+    </footer>
+</body>
+</html>
